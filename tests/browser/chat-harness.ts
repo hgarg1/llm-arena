@@ -73,7 +73,7 @@ const buildMessages = (count: number, meId: string, xss = false) => {
 export const startChatSite = async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chat-site-'));
   const tailwindOut = path.join(dir, 'style.css');
-  execFileSync('npx', ['tailwindcss', '-i', path.join(root, 'src/styles/input.css'), '-o', tailwindOut], { cwd: root, stdio: 'ignore' });
+  execFileSync(process.execPath, [require.resolve('tailwindcss/lib/cli.js'), '-i', path.join(root, 'src/styles/input.css'), '-o', tailwindOut], { cwd: root, stdio: 'ignore' });
   const alpine = fs.readFileSync(require.resolve('alpinejs/dist/cdn.min.js'));
   const marked = fs.readFileSync(path.join(root, 'node_modules', 'marked', 'marked.min.js'));
   const purify = fs.readFileSync(path.join(root, 'node_modules', 'dompurify', 'dist', 'purify.min.js'));

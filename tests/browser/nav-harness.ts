@@ -23,7 +23,7 @@ export interface Viewer {
 export const startNavSite = async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nav-site-'));
   const tailwindOut = path.join(dir, 'style.css');
-  execFileSync('npx', ['tailwindcss', '-i', path.join(root, 'src/styles/input.css'), '-o', tailwindOut], { cwd: root, stdio: 'ignore' });
+  execFileSync(process.execPath, [require.resolve('tailwindcss/lib/cli.js'), '-i', path.join(root, 'src/styles/input.css'), '-o', tailwindOut], { cwd: root, stdio: 'ignore' });
   const alpine = fs.readFileSync(require.resolve('alpinejs/dist/cdn.min.js'));
 
   const page = async (viewer: Viewer) => {

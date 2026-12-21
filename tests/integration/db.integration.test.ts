@@ -659,7 +659,7 @@ maybe('database integration', () => {
       fs.copyFileSync(path.join(__dirname, '..', '..', 'prisma', 'seed.prod.js'), path.join(workdir, 'prisma', 'seed.prod.js'));
       const source = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'constants', 'rbac-permissions.ts'), 'utf8');
       fs.writeFileSync(path.join(workdir, 'dist', 'constants', 'rbac-permissions.js'), ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText);
-      fs.symlinkSync(path.join(__dirname, '..', '..', 'node_modules'), path.join(workdir, 'node_modules'));
+      fs.symlinkSync(path.join(__dirname, '..', '..', 'node_modules'), path.join(workdir, 'node_modules'), 'junction'); // needs no admin rights on Windows; the type is ignored elsewhere
     });
     afterAll(() => { fs.rmSync(workdir, { recursive: true, force: true }); });
 

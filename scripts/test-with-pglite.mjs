@@ -3,6 +3,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -18,7 +19,7 @@ const server = new PGLiteSocketServer({ db, port, host: '127.0.0.1' });
 await server.start();
 console.log(`PGlite ready on :${port} with ${names.length} migrations applied`);
 
-const child = spawn('npx', ['jest', 'tests/integration', '--runInBand', ...process.argv.slice(2)], {
+const child = spawn(process.execPath, [createRequire(import.meta.url).resolve('jest/bin/jest'), 'tests/integration', '--runInBand', ...process.argv.slice(2)], {
   stdio: 'inherit',
   env: {
     ...process.env,
