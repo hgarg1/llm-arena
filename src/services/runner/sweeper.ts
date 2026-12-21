@@ -15,6 +15,8 @@ export interface SweepResult {
   expired: number;
   active: number;
   cap: number;
+  /** PENDING plus RUNNING matches after this sweep; 0 means the next sweeps have nothing to do. */
+  outstanding: number;
 }
 
 /**
@@ -63,5 +65,8 @@ export const sweepMatches = async (now = new Date(), dispatch = dispatchSlice): 
     ...pending.map(m => dispatch(m.id, { continuation: false }))
   ]);
 
-  return { resumed: resumable.length, started: pending.length, expired: expired.count, active, cap };
+  // Counted separately: the queries above leave out matches that are too new, or whose lease is still held.
+  const outstanding = await prisma.match.count({ where: { status: { in: ['PENDING', 'RUNNING'] } } });
+
+  return { resumed: resumable.length, started: pending.length, expired: expired.count, active, cap, outstanding };
 };

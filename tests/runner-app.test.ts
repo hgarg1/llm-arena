@@ -3,6 +3,10 @@ const sweepMatches = jest.fn();
 jest.mock('../src/services/runner/slice-handler', () => ({ acceptSlice: (...a: any[]) => acceptSlice(...a) }));
 jest.mock('../src/services/runner/sweeper', () => ({ sweepMatches: (...a: any[]) => sweepMatches(...a) }));
 
+const isSweeperIdle = jest.fn();
+const markSweeperIdle = jest.fn();
+jest.mock('../src/services/runner/idle-marker', () => ({ isSweeperIdle: () => isSweeperIdle(), markSweeperIdle: () => markSweeperIdle() }));
+
 const logMetric = jest.fn();
 jest.mock('../src/services/metrics.service', () => ({ logMetric: (...a: any[]) => logMetric(...a) }));
 
@@ -25,7 +29,9 @@ beforeEach(() => {
   process.env.MATCH_RUNNER_SECRET = 'shh';
   process.env.CRON_SECRET = 'cron';
   acceptSlice.mockReset().mockResolvedValue({ status: 202, body: { accepted: true } });
-  sweepMatches.mockReset().mockResolvedValue({ resumed: 1, started: 2, expired: 0, active: 3, cap: 50 });
+  sweepMatches.mockReset().mockResolvedValue({ resumed: 1, started: 2, expired: 0, active: 3, cap: 50, outstanding: 5 });
+  isSweeperIdle.mockReset().mockResolvedValue(false);
+  markSweeperIdle.mockReset();
 });
 
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
@@ -73,6 +79,21 @@ describe('internal runner API', () => {
     expect((await fetch(`${base}/api/internal/sweep`, { headers: { authorization: 'Bearer wrong' } })).status).toBe(401);
     expect((await post('/api/internal/sweep', {}, signRunnerRequest('match-slice'))).status).toBe(401);
     expect(sweepMatches).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips the sweep, and so the database, while marked idle', async () => {
+    isSweeperIdle.mockResolvedValue(true);
+    const res = await post('/api/internal/sweep', {}, signRunnerRequest('sweep'));
+    expect(await res.json()).toEqual({ skipped: true });
+    expect(sweepMatches).not.toHaveBeenCalled();
+  });
+
+  it('marks itself idle only when no match is pending or running', async () => {
+    await post('/api/internal/sweep', {}, signRunnerRequest('sweep'));
+    expect(markSweeperIdle).not.toHaveBeenCalled();
+    sweepMatches.mockResolvedValue({ resumed: 0, started: 0, expired: 0, active: 0, cap: 50, outstanding: 0 });
+    await post('/api/internal/sweep', {}, signRunnerRequest('sweep'));
+    expect(markSweeperIdle).toHaveBeenCalledTimes(1);
   });
 
   it('exposes nothing else (the website lives in a different function)', async () => {

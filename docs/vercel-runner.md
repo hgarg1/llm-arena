@@ -17,6 +17,8 @@ plays until its time budget is nearly used, then yields. Design and sizing: `run
    `PENDING` matches older than `MATCH_PENDING_MAX_AGE_HOURS`.
 5. Admin Cancel sets `CANCELLED`; the running slice sees it before its next move and stops.
 
+**Idle sweeps do not touch the database.** A query every minute keeps a suspend-when-idle database (Neon) running all month. When a sweep finds no `PENDING` or `RUNNING` match it leaves a marker in the Vercel Runtime Cache, and later sweeps answer `{"skipped":true}` until a dispatch clears it or it expires (`SWEEP_IDLE_SECONDS`, default 3600, `0` disables). So on an idle site the database wakes about once an hour, and the sealing and retention passes run at that rate too.
+
 If anything in step 1 or 3 is lost, step 4 repairs it within about a minute. Cron is best-effort and may
 occasionally run twice; both are harmless because the lease makes the work idempotent.
 

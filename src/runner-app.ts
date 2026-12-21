@@ -2,6 +2,7 @@ import express from 'express';
 import { acceptSlice } from './services/runner/slice-handler';
 import { sweepMatches } from './services/runner/sweeper';
 import { verifyCronRequest, verifyRunnerRequest } from './services/runner/auth';
+import { isSweeperIdle, markSweeperIdle } from './services/runner/idle-marker';
 import { logMetric } from './services/metrics.service';
 
 /**
@@ -32,7 +33,13 @@ export const createRunnerApp = () => {
       return res.status(401).json({ error: 'Unauthorized' });
     }
     try {
+      // Nothing to run: answer without touching the database, so it can suspend.
+      if (await isSweeperIdle()) {
+        logMetric('runner.sweep', { skipped: true });
+        return res.json({ skipped: true });
+      }
       const result = await sweepMatches();
+      if (result.outstanding === 0) await markSweeperIdle();
       logMetric('runner.sweep', { ...result });
       return res.json(result);
     } catch (err: any) {

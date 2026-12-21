@@ -1,5 +1,6 @@
 import { getEnv, getSiteUrl } from '../../config/runtime';
 import { signRunnerRequest } from './auth';
+import { wakeSweeper } from './idle-marker';
 
 export const runnerBaseUrl = () => {
   const explicit = getEnv('MATCH_RUNNER_URL');
@@ -15,6 +16,8 @@ export const runnerBaseUrl = () => {
  * the previous slice). A lost dispatch is repaired by the cron sweeper.
  */
 export const dispatchSlice = async (matchId: string, opts: { continuation?: boolean } = {}): Promise<boolean> => {
+  // There is work now: the sweep has to watch this match again, whether or not the dispatch gets through.
+  await wakeSweeper();
   try {
     const response = await fetch(`${runnerBaseUrl()}/api/internal/match-slice`, {
       method: 'POST',
